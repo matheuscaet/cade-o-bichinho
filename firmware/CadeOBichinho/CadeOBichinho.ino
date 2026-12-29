@@ -5,6 +5,9 @@
 //  Jogos: Toca e brinca | Cadê o bichinho? | Quem faz esse som? |
 //         Esconde-esconde | Cadê a letra? | Grande e pequeno
 //
+//  Primeira vez: teste de tela (toque se estiver certa, BOOT para a próxima)
+//  e calibração do touch.
+//
 //  Pais: botão BOOT (ou segurar o canto superior direito por 5 s) abre
 //  o menu dos pais (volume, brilho, sensibilidade, tempo de uso...).
 //  Na criança: segurar a casinha (canto superior esquerdo) volta ao menu.
@@ -57,6 +60,62 @@ class PlataformaESP32 : public Plataforma {
 static PlataformaESP32 plataforma;
 static Jogo jogo(&lcd, &plataforma);
 
+// Primeira vez: mostra um padrão de cores. Toque = está certo (salva).
+// BOOT = tenta a próxima configuração de tela (reinicia a placa).
+static void testeDeTela(int v) {
+  lcd.fillScreen(0xFFF4D6u);
+  const uint32_t cores[3] = {0xE02020u, 0x20B020u, 0x2040E0u};
+  const char* nomes[3] = {"VERMELHO", "VERDE", "AZUL"};
+  lcd.setFont(&fonts::FreeSansBold9pt7b);
+  lcd.setTextDatum(middle_center);
+  for (int i = 0; i < 3; i++) {
+    lcd.fillRoundRect(10 + i * 103, 70, 94, 70, 10, cores[i]);
+    lcd.setTextColor(TFT_WHITE);
+    lcd.drawString(nomes[i], 57 + i * 103, 105);
+  }
+  lcd.setTextColor(0x303030u);
+  char t[48];
+  snprintf(t, sizeof(t), "Teste de tela  (opcao %d de %d)", v + 1, NUM_VARIANTES_TELA);
+  lcd.drawString(t, 160, 25);
+  lcd.drawString("Fundo creme e cores certas?", 160, 170);
+  lcd.drawString("TOQUE NA TELA", 160, 195);
+  lcd.drawString("Errado? Aperte BOOT", 160, 222);
+  Serial.println("TESTE DE TELA: se a tela estiver certa, toque nela.");
+  Serial.println("Se estiver errada/embaralhada/preta, aperte BOOT (ou digite 0 a 11 aqui e Enter).");
+
+  int seguidos = 0;
+  while (true) {
+    int x, y;
+    if (touch.ler(x, y) > 300) {
+      if (++seguidos >= 3) break;
+    } else {
+      seguidos = 0;
+    }
+    if (digitalRead(PINO_BOOT) == LOW) {
+      delay(30);
+      while (digitalRead(PINO_BOOT) == LOW) delay(10);  // age ao soltar
+      prefs.putUChar("tela", (v + 1) % NUM_VARIANTES_TELA);
+      Serial.println("Tentando a proxima opcao de tela...");
+      delay(100);
+      ESP.restart();
+    }
+    if (Serial.available()) {
+      int n = Serial.parseInt();
+      if (n >= 0 && n < NUM_VARIANTES_TELA) {
+        prefs.putUChar("tela", n);
+        Serial.printf("Usando opcao %d\n", n);
+        delay(100);
+        ESP.restart();
+      }
+    }
+    delay(20);
+  }
+  prefs.putBool("telaok", true);
+  Serial.println("Tela confirmada e salva.");
+  lcd.fillScreen(0x20B020u);
+  delay(300);
+}
+
 void setup() {
   Serial.begin(115200);
   pinMode(LED_R, OUTPUT);
@@ -65,26 +124,24 @@ void setup() {
   plataforma.led(false, false, false);
   pinMode(PINO_BOOT, INPUT_PULLUP);
 
-  lcd.init();
-  lcd.setRotation(DISPLAY_GIRAR_180 ? 3 : 1);  // paisagem 320x240
-  if (DISPLAY_INVERTER_CORES) lcd.invertDisplay(!lcd.getInvert());
-  {
-    // Mostra no Monitor Serial qual chip de tela foi detectado (ajuda a diagnosticar)
-    uint32_t id = lcd.getPanel()->readCommand(0x04, 1, 3);
-    const char* chip = lcd.getBoard() == lgfx::board_t::board_unknown ? "NAO DETECTADO"
-                       : (id & 0xFF) == 0x85 ? "ST7789" : "ILI9341";
-    Serial.printf("Tela: %s (ID 0x%06X, %dx%d)\n", chip, (unsigned)id, lcd.width(), lcd.height());
-  }
-  lcd.fillScreen(0xFFF4D6u);
   touch.iniciar();
   prefs.begin("cadebicho", false);
 
-  // Segurar BOOT ao ligar: apaga as configurações (inclusive a calibração)
+  // Segurar BOOT ao ligar: apaga as configurações (inclusive a calibração e o teste de tela)
   if (digitalRead(PINO_BOOT) == LOW) {
     Serial.println("BOOT pressionado: restaurando configuracoes de fabrica");
     prefs.clear();
     while (digitalRead(PINO_BOOT) == LOW) delay(10);
   }
+
+  int variante = prefs.getUChar("tela", 0);
+  if (variante >= NUM_VARIANTES_TELA) variante = 0;
+  lcd.escolher(variante);
+  lcd.init();
+  lcd.setRotation(DISPLAY_GIRAR_180 ? 3 : 1);  // paisagem 320x240
+  Serial.printf("Tela: opcao %d de %d (%s)\n", variante, NUM_VARIANTES_TELA - 1, VARIANTES_TELA[variante].nome);
+  if (!prefs.getBool("telaok", false)) testeDeTela(variante);
+  lcd.fillScreen(0xFFF4D6u);
 
   // Memória de vídeo antes de qualquer outra coisa
   if (!jogo.iniciar()) {

@@ -55,9 +55,13 @@ São 20 bichinhos (leão, gato, cachorro, vaca, porquinho, pato, galinha, cavalo
    - **Partition Scheme:** **Huge APP (3MB No OTA/1MB SPIFFS)**. Os desenhos e as falas ficam dentro do firmware. Ele até cabe no esquema padrão (97%), mas fica sem folga.
 5. Selecione a porta e clique em **Carregar**. Se não conectar, segure o botão **BOOT** enquanto aparece "Connecting...".
 
-### Primeira vez: calibrar o touch
+### Primeira vez: teste de tela e calibração do touch
 
-Na primeira vez que ligar, aparece a calibração. **Com a caneta**, segure no centro de cada um dos 3 alvos. Se o toque sair no lugar errado depois, refaça pelo menu dos pais.
+Existem versões dessa placa com chips de tela diferentes. Por isso, na primeira vez que ligar, aparece um **teste de tela**:
+- **Está certo** (fundo creme e faixas vermelho, verde e azul)? **Toque na tela**.
+- **Está errado**, embaralhado ou preto? Aperte **BOOT**. A placa reinicia e tenta a próxima de 12 configurações. O Monitor Serial (115200) mostra qual está em uso, e você também pode digitar o número dela (0 a 11) lá.
+
+Depois aparece a calibração. **Com a caneta**, segure no centro de cada um dos 3 alvos. Se o toque sair no lugar errado depois, refaça pelo menu dos pais.
 
 ## Para os pais
 
@@ -164,8 +168,8 @@ As frases são **montadas em pedaços**: "Cadê o" + "leão", "Isso!" + "É o" +
 | Sem som | Confira o alto-falante no conector **SPEAK** e o volume no menu dos pais |
 | Toque no lugar errado | Menu dos pais → **Calibrar toque** |
 | Toque não registra com o dedinho | Menu dos pais → aumente **Toque leve** |
-| Tela embaralhada / listrada | Atualize a biblioteca **LovyanGFX** para a versão mais nova. O jogo detecta sozinho o chip da tela (ILI9341 ou ST7789) e mostra qual achou no **Monitor Serial** (115200): `Tela: ...` |
-| Cores invertidas (fundo escuro em vez de creme) | Em `display_config.h`, mude `DISPLAY_INVERTER_CORES` para `1` |
+| Tela embaralhada, listrada ou preta | No **teste de tela**, aperte **BOOT** até aparecer certa. Para refazer o teste, segure **BOOT** enquanto liga a placa |
+| Cores erradas ou vermelho e azul trocados | Também no teste de tela: aperte **BOOT** até as faixas mostrarem vermelho, verde e azul nas cores certas |
 | Imagem de cabeça para baixo | Em `display_config.h`, mude `DISPLAY_GIRAR_180` para `1` (e calibre o toque de novo) |
 | "Sketch too big" | Escolha **Partition Scheme → Huge APP** |
 | Minha voz não toca | Confira se o arquivo está em `/sons/`, com o nome certo, em **WAV PCM** (não MP3), e se o cartão é FAT32 |
@@ -179,7 +183,7 @@ firmware/CadeOBichinho/
   plataforma.h        # interface entre o jogo e o hardware
   toque_xpt2046.h     # driver do touch por software (deixa o SPI livre para o SD)
   audio_esp32.h       # toca WAV pelo DAC (GPIO 26), do SD ou embutido
-  display_config.h    # tela da CYD (detecção automática ILI9341 / ST7789)
+  display_config.h    # tela da CYD (12 configurações: ILI9341 / ILI9341_2 / ST7789)
   assets.cpp / .h     # GERADOS: desenhos (PNG) e falas (WAV) embutidos
 ferramentas/
   gerar_assets.py     # gera assets.cpp: desenhos, letras, falas e efeitos sonoros
