@@ -3,3 +3,4 @@ simulador/sim
 simulador/saida/
 *.ppm
 build/
+__pycache__/
