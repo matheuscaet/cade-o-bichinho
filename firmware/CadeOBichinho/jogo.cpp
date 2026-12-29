@@ -160,6 +160,35 @@ struct Cache {
 constexpr int NUM_CACHE = 8;
 Cache cache[NUM_CACHE];
 
+// Cada sprite da LovyanGFX guarda o seu próprio decodificador de PNG (~43 KB)
+// depois de usar drawPng. Com várias imagens no cache isso esgota a memória do
+// ESP32 e as próximas imagens saem vazias. Por isso liberamos logo depois.
+// (Versões antigas da biblioteca não têm releasePngMemory e já liberam sozinhas.)
+template <class T>
+auto liberarPng(T& s, int) -> decltype(s.releasePngMemory(), void()) { s.releasePngMemory(); }
+template <class T>
+void liberarPng(T&, long) {}
+
+bool decodificar(Cache& c, Img img, int tam, uint32_t fundo) {
+  c.spr.deleteSprite();
+  c.img = -1;
+  c.spr.setColorDepth(16);
+  if (!c.spr.createSprite(tam, tam)) return false;
+  c.spr.fillScreen(fundo);
+  const Recurso& r = IMAGENS[img];
+  bool ok = c.spr.drawPng(r.dados, r.tamanho, 0, 0, 0, 0, 0, 0, tam / 120.0f, tam / 120.0f);
+  liberarPng(c.spr, 0);
+  if (!ok) {
+    c.spr.deleteSprite();
+    return false;
+  }
+  c.img = img;
+  c.tam = tam;
+  c.fundo = fundo;
+  c.uso = agora;
+  return true;
+}
+
 LGFX_Sprite* imagem(Img img, int tam, uint32_t fundo) {
   for (auto& c : cache)
     if (c.img == img && c.tam == tam && c.fundo == fundo) {
@@ -172,18 +201,15 @@ LGFX_Sprite* imagem(Img img, int tam, uint32_t fundo) {
     if (c.img < 0) { alvo = &c; break; }
     if (c.uso < alvo->uso) alvo = &c;
   }
-  alvo->spr.deleteSprite();
-  alvo->img = -1;
-  alvo->spr.setColorDepth(16);
-  if (!alvo->spr.createSprite(tam, tam)) return nullptr;
-  alvo->spr.fillScreen(fundo);
-  const Recurso& r = IMAGENS[img];
-  alvo->spr.drawPng(r.dados, r.tamanho, 0, 0, 0, 0, 0, 0, tam / 120.0f, tam / 120.0f);
-  alvo->img = img;
-  alvo->tam = tam;
-  alvo->fundo = fundo;
-  alvo->uso = agora;
-  return &alvo->spr;
+  if (decodificar(*alvo, img, tam, fundo)) return &alvo->spr;
+  // Sem memória: descarta as imagens que não estão na tela agora e tenta de novo
+  for (auto& c : cache)
+    if (&c != alvo && c.uso != agora) {
+      c.spr.deleteSprite();
+      c.img = -1;
+    }
+  if (decodificar(*alvo, img, tam, fundo)) return &alvo->spr;
+  return nullptr;
 }
 
 void limparCache() {
