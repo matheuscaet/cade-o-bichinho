@@ -1,0 +1,5 @@
+simulador/obj/
+simulador/sim
+simulador/saida/
+*.ppm
+build/
