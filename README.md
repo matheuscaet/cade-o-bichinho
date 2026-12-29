@@ -27,6 +27,8 @@ Ela toca no bichinho certo, acha os bichos escondidos, conhece as letras e brinc
 
 ## Os 6 jogos
 
+> **Sem alto-falante?** O jogo já vem assim: o menu mostra 5 jogos, e cada pergunta aparece escrita na tela. O "Quem faz esse som?" fica escondido até você ligar um alto-falante. Depois, mude `JOGO_DE_SOM` para `1` no começo de `jogo.cpp` (logo acima de `montarMenu`) e grave de novo.
+
 | Ícone | Jogo | Como funciona |
 |---|---|---|
 | 🎈 | **Toca e brinca** | 4 bichinhos: tocou, ele pula e faz o som dele. Ensina que tocar faz algo acontecer, ótimo para começar. |

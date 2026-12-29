@@ -696,29 +696,44 @@ const Som SOM_MODO[NUM_MODOS] = {SOM_JOGO_LIVRE, SOM_JOGO_CADE, SOM_JOGO_SOM, SO
                                  SOM_JOGO_TAMANHO};
 int menuEscolhido = -1;
 
+// "Quem faz esse som?" só funciona com alto-falante. Sem ele, troque para 0
+// e o jogo some do menu (os outros 5 mostram a pergunta escrita na tela).
+#ifndef JOGO_DE_SOM
+#define JOGO_DE_SOM 0
+#endif
+#if JOGO_DE_SOM
+const Modo MODOS_MENU[] = {M_LIVRE, M_CADE, M_SOM, M_ESCONDE, M_LETRA, M_TAMANHO};
+#else
+const Modo MODOS_MENU[] = {M_LIVRE, M_CADE, M_ESCONDE, M_LETRA, M_TAMANHO};
+#endif
+constexpr int NUM_MENU = sizeof(MODOS_MENU) / sizeof(MODOS_MENU[0]);
+
 void montarMenu() {
   mudarEstado(E_MENU);
   limparCache();
-  numAtores = 6;
+  numAtores = NUM_MENU;
   const Img icones[NUM_MODOS] = {IMG_BALAO, IMG_LEAO, IMG_VACA, IMG_ARBUSTO, IMG_ABELHA, IMG_ELEFANTE};
-  for (int i = 0; i < 6; i++) {
+  for (int i = 0; i < NUM_MENU; i++) {
+    Modo m = MODOS_MENU[i];
     Ator& a = atores[i];
     a = Ator();
     a.ativo = true;
     a.tipo = T_ICONE;
-    a.img = icones[i];
-    a.x = 56 + (i % 3) * 104;
+    a.img = icones[m];
+    // 3 em cima; embaixo os que sobram, centralizados
+    int emBaixo = NUM_MENU - 3;
+    a.x = i < 3 ? 56 + i * 104 : 160 - (emBaixo - 1) * 52 + (i - 3) * 104;
     a.y = i < 3 ? 86 : 186;
     a.cw = 96;
     a.ch = 92;
-    a.tam = i == 5 ? 64 : 72;
-    a.corCartao = a.fundoImg = CARTOES[i];
-    a.extra = i == 2 ? 1 : i == 5 ? 2 : 0;
-    if (i == 4) {  // letra A com a abelha
+    a.tam = m == M_TAMANHO ? 64 : 72;
+    a.corCartao = a.fundoImg = CARTOES[m];
+    a.extra = m == M_SOM ? 1 : m == M_TAMANHO ? 2 : 0;
+    if (m == M_LETRA) {  // letra A com a abelha
       a.tipo = T_LETRA;
       a.valor = 0;
     }
-    if (i == 5) a.x -= 10;
+    if (m == M_TAMANHO && a.x > 250) a.x -= 10;  // na borda direita
     anima(a, A_ENTRA);
     a.atraso = i * 70;
   }
@@ -727,7 +742,7 @@ void montarMenu() {
 
 void atualizarMenu() {
   if (menuEscolhido >= 0) {
-    if (agora - tEstado > 600 && !P->falando()) iniciarModo((Modo)menuEscolhido);
+    if (agora - tEstado > 600 && !P->falando()) iniciarModo(MODOS_MENU[menuEscolhido]);
     return;
   }
   if (!toque.comecou) return;
@@ -735,7 +750,7 @@ void atualizarMenu() {
     if (dentro(atores[i], toque.x, toque.y)) {
       anima(atores[i], A_PULO);
       explodir(atores[i].x, atores[i].y, 10, 0.8f);
-      falar({SOM_FX_MENU, SOM_MODO[i]});
+      falar({SOM_FX_MENU, SOM_MODO[MODOS_MENU[i]]});
       menuEscolhido = i;
       tEstado = agora;
       return;

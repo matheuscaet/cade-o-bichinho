@@ -4,7 +4,8 @@
 #   make LGFX=../../LovyanGFX
 LGFX ?= ../../LovyanGFX
 FW = ../firmware/CadeOBichinho
-CXXFLAGS = -O2 -std=c++17 -DLGFX_SDL -I$(LGFX)/src $(shell sdl2-config --cflags) -w
+SIMFLAGS ?= -DJOGO_DE_SOM=1  # o roteiro do demo usa o menu com os 6 jogos
+CXXFLAGS = -O2 -std=c++17 -DLGFX_SDL $(SIMFLAGS) -I$(LGFX)/src $(shell sdl2-config --cflags) -w
 CFLAGS = -O2 -DLGFX_SDL -I$(LGFX)/src -w
 LIBS = $(shell sdl2-config --libs) -lpthread
 
