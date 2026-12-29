@@ -1,74 +1,25 @@
-// Configuração do display e do touch da placa ESP32-2432S028 ("Cheap Yellow Display")
-// Display: ILI9341 320x240 (SPI HSPI). O touch é lido por toque_xpt2046.h, por software,
-// para deixar o SPI VSPI livre para o cartão microSD.
+// Configuração do display da placa ESP32-2432S028 ("Cheap Yellow Display")
+//
+// Existem versões dessa placa com chips de tela diferentes (ILI9341 ou ST7789),
+// mesmo quando o anúncio diz ILI9341. Por isso usamos a detecção automática da
+// LovyanGFX para essa placa: ao ligar, ela lê o ID do chip e escolhe a
+// configuração certa (pinos, velocidade, rotação, inversão de cores).
+//
+// O touch é lido por toque_xpt2046.h, por software, para deixar o SPI livre
+// para o cartão microSD.
 #pragma once
 
 #define LGFX_USE_V1
+#define LGFX_SUNTON_ESP32_2432S028  // detecta só as variantes desta placa
 #include <LovyanGFX.hpp>
+#include <LGFX_AUTODETECT.hpp>
 
-// Algumas versões da placa (principalmente as com 2 portas USB / USB-C)
-// mostram as cores invertidas. Se o fundo aparecer branco em vez de preto,
-// troque para true.
+// Ajustes finos, só se precisar:
+//  - fundo do menu aparece escuro/azulado em vez de creme -> troque para 1
 #ifndef DISPLAY_INVERTER_CORES
-#define DISPLAY_INVERTER_CORES false
+#define DISPLAY_INVERTER_CORES 0
 #endif
-
-// Se o vermelho e o azul estiverem trocados, troque para true.
-#ifndef DISPLAY_ORDEM_BGR
-#define DISPLAY_ORDEM_BGR false
+//  - imagem de cabeça para baixo -> troque para 1
+#ifndef DISPLAY_GIRAR_180
+#define DISPLAY_GIRAR_180 0
 #endif
-
-class LGFX : public lgfx::LGFX_Device {
-  lgfx::Panel_ILI9341 _panel;
-  lgfx::Bus_SPI _bus;
-  lgfx::Light_PWM _light;
-
- public:
-  LGFX() {
-    {
-      auto cfg = _bus.config();
-      cfg.spi_host = HSPI_HOST;
-      cfg.spi_mode = 0;
-      cfg.freq_write = 40000000;
-      cfg.freq_read = 16000000;
-      cfg.spi_3wire = false;
-      cfg.use_lock = true;
-      cfg.dma_channel = SPI_DMA_CH_AUTO;
-      cfg.pin_sclk = 14;
-      cfg.pin_mosi = 13;
-      cfg.pin_miso = 12;
-      cfg.pin_dc = 2;
-      _bus.config(cfg);
-      _panel.setBus(&_bus);
-    }
-    {
-      auto cfg = _panel.config();
-      cfg.pin_cs = 15;
-      cfg.pin_rst = -1;
-      cfg.pin_busy = -1;
-      cfg.panel_width = 240;
-      cfg.panel_height = 320;
-      cfg.offset_x = 0;
-      cfg.offset_y = 0;
-      cfg.offset_rotation = 0;
-      cfg.dummy_read_pixel = 8;
-      cfg.dummy_read_bits = 1;
-      cfg.readable = true;
-      cfg.invert = DISPLAY_INVERTER_CORES;
-      cfg.rgb_order = DISPLAY_ORDEM_BGR;
-      cfg.dlen_16bit = false;
-      cfg.bus_shared = false;
-      _panel.config(cfg);
-    }
-    {
-      auto cfg = _light.config();
-      cfg.pin_bl = 21;
-      cfg.invert = false;
-      cfg.freq = 44100;
-      cfg.pwm_channel = 7;
-      _light.config(cfg);
-      _panel.setLight(&_light);
-    }
-    setPanel(&_panel);
-  }
-};

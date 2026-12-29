@@ -66,7 +66,15 @@ void setup() {
   pinMode(PINO_BOOT, INPUT_PULLUP);
 
   lcd.init();
-  lcd.setRotation(1);  // paisagem 320x240
+  lcd.setRotation(DISPLAY_GIRAR_180 ? 3 : 1);  // paisagem 320x240
+  if (DISPLAY_INVERTER_CORES) lcd.invertDisplay(!lcd.getInvert());
+  {
+    // Mostra no Monitor Serial qual chip de tela foi detectado (ajuda a diagnosticar)
+    uint32_t id = lcd.getPanel()->readCommand(0x04, 1, 3);
+    const char* chip = lcd.getBoard() == lgfx::board_t::board_unknown ? "NAO DETECTADO"
+                       : (id & 0xFF) == 0x85 ? "ST7789" : "ILI9341";
+    Serial.printf("Tela: %s (ID 0x%06X, %dx%d)\n", chip, (unsigned)id, lcd.width(), lcd.height());
+  }
   lcd.fillScreen(0xFFF4D6u);
   touch.iniciar();
   prefs.begin("cadebicho", false);
