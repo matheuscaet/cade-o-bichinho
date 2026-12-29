@@ -55,13 +55,11 @@ São 20 bichinhos (leão, gato, cachorro, vaca, porquinho, pato, galinha, cavalo
    - **Partition Scheme:** **Huge APP (3MB No OTA/1MB SPIFFS)**. Os desenhos e as falas ficam dentro do firmware. Ele até cabe no esquema padrão (97%), mas fica sem folga.
 5. Selecione a porta e clique em **Carregar**. Se não conectar, segure o botão **BOOT** enquanto aparece "Connecting...".
 
-### Primeira vez: teste de tela e calibração do touch
+### Primeira vez: calibração do touch
 
-Existem versões dessa placa com chips de tela diferentes. Por isso, na primeira vez que ligar, aparece um **teste de tela**:
-- **Está certo** (fundo creme e faixas vermelho, verde e azul)? **Toque na tela**.
-- **Está errado**, embaralhado ou preto? Aperte **BOOT**. A placa reinicia e tenta a próxima de 12 configurações. O Monitor Serial (115200) mostra qual está em uso, e você também pode digitar o número dela (0 a 11) lá.
+A tela está configurada para o chip **ST7789**, o que veio na placa testada. Se a sua placa mostrar a imagem embaralhada ou preta, ela pode ter outro chip: em `display_config.h`, mude `DISPLAY_VARIANTE` para `-1`. Na próxima vez que ligar, aparece um **teste de tela**: toque na tela quando ela estiver certa, ou aperte **BOOT** para tentar a próxima de 12 configurações. Depois fixe em `DISPLAY_VARIANTE` o número que o Monitor Serial mostrar.
 
-Depois aparece a calibração. **Com a caneta**, segure no centro de cada um dos 3 alvos. Se o toque sair no lugar errado depois, refaça pelo menu dos pais.
+Na primeira vez que ligar, aparece a calibração. **Com a caneta**, segure no centro de cada um dos 3 alvos. Se o toque sair no lugar errado depois, refaça pelo menu dos pais.
 
 ## Para os pais
 
@@ -168,8 +166,8 @@ As frases são **montadas em pedaços**: "Cadê o" + "leão", "Isso!" + "É o" +
 | Sem som | Confira o alto-falante no conector **SPEAK** e o volume no menu dos pais |
 | Toque no lugar errado | Menu dos pais → **Calibrar toque** |
 | Toque não registra com o dedinho | Menu dos pais → aumente **Toque leve** |
-| Tela embaralhada, listrada ou preta | No **teste de tela**, aperte **BOOT** até aparecer certa. Para refazer o teste, segure **BOOT** enquanto liga a placa |
-| Cores erradas ou vermelho e azul trocados | Também no teste de tela: aperte **BOOT** até as faixas mostrarem vermelho, verde e azul nas cores certas |
+| Tela embaralhada, listrada ou preta | A placa pode ter outro chip de tela: em `display_config.h`, use `DISPLAY_VARIANTE -1` para abrir o teste de tela |
+| Cores erradas ou vermelho e azul trocados | Também pelo teste de tela (`DISPLAY_VARIANTE -1`): aperte **BOOT** até as faixas mostrarem as cores certas |
 | Imagem de cabeça para baixo | Em `display_config.h`, mude `DISPLAY_GIRAR_180` para `1` (e calibre o toque de novo) |
 | "Sketch too big" | Escolha **Partition Scheme → Huge APP** |
 | Minha voz não toca | Confira se o arquivo está em `/sons/`, com o nome certo, em **WAV PCM** (não MP3), e se o cartão é FAT32 |

@@ -5,8 +5,8 @@
 //  Jogos: Toca e brinca | Cadê o bichinho? | Quem faz esse som? |
 //         Esconde-esconde | Cadê a letra? | Grande e pequeno
 //
-//  Primeira vez: teste de tela (toque se estiver certa, BOOT para a próxima)
-//  e calibração do touch.
+//  Primeira vez: calibração do touch. A tela está fixa em ST7789
+//  (DISPLAY_VARIANTE em display_config.h).
 //
 //  Pais: botão BOOT (ou segurar o canto superior direito por 5 s) abre
 //  o menu dos pais (volume, brilho, sensibilidade, tempo de uso...).
@@ -62,7 +62,7 @@ static Jogo jogo(&lcd, &plataforma);
 
 // Primeira vez: mostra um padrão de cores. Toque = está certo (salva).
 // BOOT = tenta a próxima configuração de tela (reinicia a placa).
-static void testeDeTela(int v) {
+[[maybe_unused]] static void testeDeTela(int v) {
   lcd.fillScreen(0xFFF4D6u);
   const uint32_t cores[3] = {0xE02020u, 0x20B020u, 0x2040E0u};
   const char* nomes[3] = {"VERMELHO", "VERDE", "AZUL"};
@@ -134,13 +134,19 @@ void setup() {
     while (digitalRead(PINO_BOOT) == LOW) delay(10);
   }
 
+#if DISPLAY_VARIANTE < 0
   int variante = prefs.getUChar("tela", 0);
   if (variante >= NUM_VARIANTES_TELA) variante = 0;
+#else
+  int variante = DISPLAY_VARIANTE;
+#endif
   lcd.escolher(variante);
   lcd.init();
   lcd.setRotation(DISPLAY_GIRAR_180 ? 3 : 1);  // paisagem 320x240
   Serial.printf("Tela: opcao %d de %d (%s)\n", variante, NUM_VARIANTES_TELA - 1, VARIANTES_TELA[variante].nome);
+#if DISPLAY_VARIANTE < 0
   if (!prefs.getBool("telaok", false)) testeDeTela(variante);
+#endif
   lcd.fillScreen(0xFFF4D6u);
 
   // Memória de vídeo antes de qualquer outra coisa

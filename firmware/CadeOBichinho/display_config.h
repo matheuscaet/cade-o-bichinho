@@ -4,11 +4,13 @@
 // "ILI9341_2" das placas com 2 USB, ou ST7789), e cada uma pode precisar de cores
 // invertidas ou de vermelho/azul trocados. Nem sempre dá para ler o chip pelo SPI.
 //
-// Por isso, na primeira vez que liga, o jogo mostra um TESTE DE TELA:
-//   - Tela certa (fundo creme, faixas vermelho / verde / azul)? Toque nela.
-//   - Tela errada, embaralhada ou preta? Aperte BOOT para tentar a próxima.
-// A escolha fica salva. Para refazer o teste, segure BOOT enquanto liga a placa.
-// Também dá para escolher pelo Monitor Serial (115200): digite o número 0 a 11.
+// DISPLAY_VARIANTE escolhe a configuração da tabela VARIANTES_TELA abaixo.
+// Está fixa em 2 (ST7789), a que funcionou na placa testada.
+// Se a sua placa for outra, use -1: na primeira vez que liga, o jogo mostra um
+// TESTE DE TELA. Tela certa (fundo creme, faixas vermelho / verde / azul)? Toque
+// nela. Errada, embaralhada ou preta? Aperte BOOT para tentar a próxima. A escolha
+// fica salva (para refazer, segure BOOT ao ligar). Também dá para escolher pelo
+// Monitor Serial (115200): digite o número 0 a 11. Depois fixe o número aqui.
 //
 // O touch é lido por toque_xpt2046.h, por software, para deixar o SPI livre
 // para o cartão microSD.
@@ -16,6 +18,10 @@
 
 #define LGFX_USE_V1
 #include <LovyanGFX.hpp>
+
+#ifndef DISPLAY_VARIANTE
+#define DISPLAY_VARIANTE 2
+#endif
 
 // Imagem de cabeça para baixo -> troque para 1 (e calibre o toque de novo)
 #ifndef DISPLAY_GIRAR_180
